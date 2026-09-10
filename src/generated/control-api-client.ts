@@ -12759,8 +12759,8 @@ export class ControlApiClient {
     return this.request<AttemptListResponse>(controlApiPathWithQuery("/v1/attempts", { "order_by": order_by, "dir": dir, "status": status, "from": from, "to": to, "limit": limit, "event_id": event_id, "destination_id": destination_id, "q": q, "cursor": cursor, "prev": prev, "request_id": request_id }), "GET", 200, "AttemptListResponse", {"400":"ErrorResponse","401":"ErrorResponse","403":"ErrorResponse"}, undefined, null);
   }
 
-  retrieveAttempt(attemptId: AttemptId): Promise<AttemptModel> {
-    return this.request<AttemptModel>("/v1/attempts/{attemptId}".replace("{attemptId}", encodeURIComponent(attemptId)), "GET", 200, "AttemptModel", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
+  retrieveAttempt(attemptId: AttemptId, request_id?: RequestId): Promise<AttemptModel> {
+    return this.request<AttemptModel>(controlApiPathWithQuery("/v1/attempts/{attemptId}".replace("{attemptId}", encodeURIComponent(attemptId)), { "request_id": request_id }), "GET", 200, "AttemptModel", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
   }
 
   listEventBulkOperations(bucket?: RequestBulkOperationBucket, limit?: ControlListLimit): Promise<EventBulkOperationListResponse> {

@@ -9063,6 +9063,14 @@
             "schema": {
               "$ref": "#/components/schemas/AttemptId"
             }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "description": "Optional Request ID routing hint returned by Attempt models. A valid hint avoids a cross-shard lookup; an absent or stale hint preserves the normal fallback lookup.",
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
           }
         ],
         "responses": {
