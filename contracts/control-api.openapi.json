@@ -8818,6 +8818,14 @@
             "schema": {
               "$ref": "#/components/schemas/EventId"
             }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "description": "Optional Request ID routing hint returned by Event models. A valid hint avoids a cross-shard lookup; an absent or stale hint preserves the normal fallback lookup.",
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
           }
         ],
         "responses": {
@@ -8971,6 +8979,14 @@
             "description": "Opaque reverse cursor.",
             "schema": {
               "$ref": "#/components/schemas/RequestCursor"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "description": "Optional exact Request ID filter. With one event_id it also routes the lookup directly to the owning Event shard.",
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
             }
           }
         ],
@@ -9733,6 +9749,14 @@
             "description": "Stable evt_* Event identifier.",
             "schema": {
               "$ref": "#/components/schemas/EventId"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "description": "Optional Request ID routing hint returned by Event models. A valid hint avoids a cross-shard lookup; an absent or stale hint preserves the normal fallback lookup.",
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
             }
           }
         ],

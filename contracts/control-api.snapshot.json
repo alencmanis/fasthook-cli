@@ -42,7 +42,7 @@
     {
       "source": "generated/control-api.openapi.json",
       "target": "contracts/control-api.openapi.json",
-      "sha256": "8696ed4091484332ba56114a7b2437c0b5bf0ec9f5999f918bcc29b29c7c4c7e"
+      "sha256": "a8df3514af0ed35570a0c00e52f3f6d5c713a4b876beee5c85ab693552d4ea2f"
     },
     {
       "source": "generated/control-api.schemas.json",
@@ -52,7 +52,7 @@
     {
       "source": "src/generated/control-api-client.ts",
       "target": "src/generated/control-api-client.ts",
-      "sha256": "8a172ffd4a3bba0addc0c090d219ffbcc0e40c3e19a9b80c9f12b0ba294d1c2e"
+      "sha256": "9bc8846cd26ba301c83afb29ecd9c0b17b09f84bf565c3759981ca71023143f1"
     }
   ]
 }

@@ -12751,12 +12751,12 @@ export class ControlApiClient {
     return this.request<EventCountResponse>(controlApiPathWithQuery("/v1/events/count", { "from": from, "to": to, "status": status, "source_id": source_id, "connection_id": connection_id, "destination_id": destination_id, "batch_operation_id": batch_operation_id, "batch_operation_scope": batch_operation_scope, "q": q }), "GET", 200, "EventCountResponse", {"400":"ErrorResponse","401":"ErrorResponse","403":"ErrorResponse"}, undefined, null);
   }
 
-  retrieveEvent(eventId: EventId): Promise<EventModel> {
-    return this.request<EventModel>("/v1/events/{eventId}".replace("{eventId}", encodeURIComponent(eventId)), "GET", 200, "EventModel", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
+  retrieveEvent(eventId: EventId, request_id?: RequestId): Promise<EventModel> {
+    return this.request<EventModel>(controlApiPathWithQuery("/v1/events/{eventId}".replace("{eventId}", encodeURIComponent(eventId)), { "request_id": request_id }), "GET", 200, "EventModel", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
   }
 
-  listAttempts(order_by?: AttemptOrderBy, dir?: AttemptDirection, status?: AttemptStatus, from?: MetricsTimeExpression, to?: MetricsTimeExpression, limit?: ControlListLimit, event_id?: MetricsResourceIds, destination_id?: MetricsResourceIds, q?: MetricsResourceIds, cursor?: RequestCursor, prev?: RequestCursor): Promise<AttemptListResponse> {
-    return this.request<AttemptListResponse>(controlApiPathWithQuery("/v1/attempts", { "order_by": order_by, "dir": dir, "status": status, "from": from, "to": to, "limit": limit, "event_id": event_id, "destination_id": destination_id, "q": q, "cursor": cursor, "prev": prev }), "GET", 200, "AttemptListResponse", {"400":"ErrorResponse","401":"ErrorResponse","403":"ErrorResponse"}, undefined, null);
+  listAttempts(order_by?: AttemptOrderBy, dir?: AttemptDirection, status?: AttemptStatus, from?: MetricsTimeExpression, to?: MetricsTimeExpression, limit?: ControlListLimit, event_id?: MetricsResourceIds, destination_id?: MetricsResourceIds, q?: MetricsResourceIds, cursor?: RequestCursor, prev?: RequestCursor, request_id?: RequestId): Promise<AttemptListResponse> {
+    return this.request<AttemptListResponse>(controlApiPathWithQuery("/v1/attempts", { "order_by": order_by, "dir": dir, "status": status, "from": from, "to": to, "limit": limit, "event_id": event_id, "destination_id": destination_id, "q": q, "cursor": cursor, "prev": prev, "request_id": request_id }), "GET", 200, "AttemptListResponse", {"400":"ErrorResponse","401":"ErrorResponse","403":"ErrorResponse"}, undefined, null);
   }
 
   retrieveAttempt(attemptId: AttemptId): Promise<AttemptModel> {
@@ -12795,8 +12795,8 @@ export class ControlApiClient {
     return this.request<EventBulkOperationModel>("/v1/events/bulk_operations/{operationId}/cancel".replace("{operationId}", encodeURIComponent(operationId)), "POST", 200, "EventBulkOperationModel", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse","409":"ErrorResponse"}, undefined, null);
   }
 
-  retryEvent(eventId: EventId): Promise<EventRetryResponse> {
-    return this.request<EventRetryResponse>("/v1/events/{eventId}/retry".replace("{eventId}", encodeURIComponent(eventId)), "POST", 202, "EventRetryResponse", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse","409":"ErrorResponse","500":"ErrorResponse"}, undefined, null);
+  retryEvent(eventId: EventId, request_id?: RequestId): Promise<EventRetryResponse> {
+    return this.request<EventRetryResponse>(controlApiPathWithQuery("/v1/events/{eventId}/retry".replace("{eventId}", encodeURIComponent(eventId)), { "request_id": request_id }), "POST", 202, "EventRetryResponse", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse","409":"ErrorResponse","500":"ErrorResponse"}, undefined, null);
   }
 
   listSourceChannelAlerts(status?: SourceChannelAlertStatus, limit?: SourceOperationalLimit): Promise<SourceChannelAlertListResponse> {
