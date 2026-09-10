@@ -3364,6 +3364,7 @@
         "id",
         "team_id",
         "event_id",
+        "request_id",
         "created_at",
         "updated_at",
         "webhook_id",
@@ -3388,6 +3389,16 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
             },
             {
               "type": "null"
@@ -3460,6 +3471,7 @@
       "required": [
         "id",
         "event_id",
+        "request_id",
         "original_event_data_id",
         "transformed_event_data_id",
         "team_id",
@@ -3483,6 +3495,16 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
             },
             {
               "type": "null"

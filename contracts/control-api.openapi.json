@@ -1858,6 +1858,14 @@
             "schema": {
               "$ref": "#/components/schemas/TransformationExecutionId"
             }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "description": "Optional Request ID routing hint returned by transformation execution models. A valid hint avoids a cross-shard lookup; an absent or stale hint preserves the normal fallback lookup.",
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
           }
         ],
         "responses": {
@@ -15139,6 +15147,7 @@
           "id",
           "team_id",
           "event_id",
+          "request_id",
           "created_at",
           "updated_at",
           "webhook_id",
@@ -15163,6 +15172,16 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
               },
               {
                 "type": "null"
@@ -15235,6 +15254,7 @@
         "required": [
           "id",
           "event_id",
+          "request_id",
           "original_event_data_id",
           "transformed_event_data_id",
           "team_id",
@@ -15258,6 +15278,16 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
               },
               {
                 "type": "null"

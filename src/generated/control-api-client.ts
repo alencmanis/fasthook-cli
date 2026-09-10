@@ -733,6 +733,7 @@ export interface TransformationExecutionSummary {
   id: TransformationExecutionId;
   team_id: string;
   event_id: string | null;
+  request_id: RequestId | null;
   created_at: string;
   updated_at: string;
   webhook_id: string;
@@ -751,6 +752,7 @@ export interface TransformationExecutionSummary {
 export interface TransformationExecutionDetail {
   id: TransformationExecutionId;
   event_id: string | null;
+  request_id: RequestId | null;
   original_event_data_id: string;
   transformed_event_data_id: string | null;
   team_id: string;
@@ -5531,6 +5533,7 @@ const CONTROL_API_RUNTIME_SCHEMAS: Record<string, ControlApiRuntimeSchema> = {
       "id",
       "team_id",
       "event_id",
+      "request_id",
       "created_at",
       "updated_at",
       "webhook_id",
@@ -5555,6 +5558,16 @@ const CONTROL_API_RUNTIME_SCHEMAS: Record<string, ControlApiRuntimeSchema> = {
         "anyOf": [
           {
             "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "request_id": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/RequestId"
           },
           {
             "type": "null"
@@ -5627,6 +5640,7 @@ const CONTROL_API_RUNTIME_SCHEMAS: Record<string, ControlApiRuntimeSchema> = {
     "required": [
       "id",
       "event_id",
+      "request_id",
       "original_event_data_id",
       "transformed_event_data_id",
       "team_id",
@@ -5650,6 +5664,16 @@ const CONTROL_API_RUNTIME_SCHEMAS: Record<string, ControlApiRuntimeSchema> = {
         "anyOf": [
           {
             "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "request_id": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/RequestId"
           },
           {
             "type": "null"
@@ -12423,8 +12447,8 @@ export class ControlApiClient {
     return this.request<TransformationExecutionListResponse>("/v1/transformations/{transformationId}/executions".replace("{transformationId}", encodeURIComponent(transformationId)), "GET", 200, "TransformationExecutionListResponse", {"401":"ErrorResponse","403":"ErrorResponse"}, undefined, null);
   }
 
-  retrieveTransformationExecution(transformationId: TransformationId, executionId: TransformationExecutionId): Promise<TransformationExecutionDetail> {
-    return this.request<TransformationExecutionDetail>("/v1/transformations/{transformationId}/executions/{executionId}".replace("{transformationId}", encodeURIComponent(transformationId)).replace("{executionId}", encodeURIComponent(executionId)), "GET", 200, "TransformationExecutionDetail", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
+  retrieveTransformationExecution(transformationId: TransformationId, executionId: TransformationExecutionId, request_id?: RequestId): Promise<TransformationExecutionDetail> {
+    return this.request<TransformationExecutionDetail>(controlApiPathWithQuery("/v1/transformations/{transformationId}/executions/{executionId}".replace("{transformationId}", encodeURIComponent(transformationId)).replace("{executionId}", encodeURIComponent(executionId)), { "request_id": request_id }), "GET", 200, "TransformationExecutionDetail", {"401":"ErrorResponse","403":"ErrorResponse","404":"ErrorResponse"}, undefined, null);
   }
 
   getTransformationCapabilities(): Promise<TransformationCapabilitiesResponse> {
