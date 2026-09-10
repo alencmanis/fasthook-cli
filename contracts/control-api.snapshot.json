@@ -42,7 +42,7 @@
     {
       "source": "generated/control-api.openapi.json",
       "target": "contracts/control-api.openapi.json",
-      "sha256": "37252c61f8d72028b4eb58c98fd778e925362ae1ef06e18f4de4409ecd394079"
+      "sha256": "fb02ff91be42cc2604cddd9012a19e5c6c0904df5a705abf5bd8bc5d0cac7fc2"
     },
     {
       "source": "generated/control-api.schemas.json",

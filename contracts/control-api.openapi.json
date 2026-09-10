@@ -8992,7 +8992,7 @@
           {
             "name": "request_id",
             "in": "query",
-            "description": "Optional exact Request ID filter. With one event_id it also routes the lookup directly to the owning Event shard.",
+            "description": "Optional exact Request ID filter that routes the lookup directly to the owning Event shard. Empty filtered pages stop on that shard when the Request exists; absent or legacy placement retains the fallback lookup.",
             "schema": {
               "$ref": "#/components/schemas/RequestId"
             }
