@@ -10,12 +10,67 @@ export type ApiRequestOptions = {
 };
 
 const BASE_URL = "https://api.fasthook.io/v1";
+const API_ORIGIN = new URL(BASE_URL).origin;
+const BASE_DIRECTORY_URL = `${BASE_URL}/`;
+const API_BASE_PATH = new URL(BASE_DIRECTORY_URL).pathname;
 
-function buildUrl(path: string, query?: Record<string, string>): URL {
-  const normalizedPath = path.startsWith("http://") || path.startsWith("https://")
-    ? path
-    : `${BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
-  const url = new URL(normalizedPath);
+function isAbsoluteUrlReference(value: string): boolean {
+  return /^[a-z][a-z\d+.-]*:/i.test(value) || /^(?:\/\/|\\\\)/.test(value);
+}
+
+function hasUnsafePathSegment(value: string): boolean {
+  const pathReference = value.split(/[?#]/, 1)[0].replace(/\\/g, "/");
+  return pathReference.split("/").some((segment) => {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return true;
+    }
+    return decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\");
+  });
+}
+
+export function buildApiUrl(path: string, query?: Record<string, string>): URL {
+  const value = path.trim();
+  if (!value) throw new Error("API path is required");
+
+  if (isAbsoluteUrlReference(value)) {
+    let absoluteUrl: URL;
+    try {
+      absoluteUrl = new URL(value, BASE_DIRECTORY_URL);
+    } catch {
+      throw new Error("API URL is invalid");
+    }
+    if (absoluteUrl.protocol !== "https:") {
+      throw new Error("API URL must use HTTPS");
+    }
+    throw new Error("Authenticated API requests require a relative path");
+  }
+  if (hasUnsafePathSegment(value)) {
+    throw new Error("API path contains an unsafe traversal or encoded separator");
+  }
+
+  let url: URL;
+  try {
+    url = new URL(`./${value.replace(/^[\\/]+/, "")}`, BASE_DIRECTORY_URL);
+  } catch {
+    throw new Error("API URL is invalid");
+  }
+
+  if (url.protocol !== "https:") {
+    throw new Error("API URL must use HTTPS");
+  }
+  if (url.origin !== API_ORIGIN) {
+    throw new Error(`API URL must use the FastHook API origin (${API_ORIGIN})`);
+  }
+  if (!url.pathname.startsWith(API_BASE_PATH)) {
+    throw new Error(`API path must stay under ${API_BASE_PATH}`);
+  }
+  if (url.username || url.password) {
+    throw new Error("API URL must not contain embedded credentials");
+  }
+
   if (query) {
     for (const [name, value] of Object.entries(query)) {
       if (value !== undefined && value !== null) {
@@ -43,10 +98,12 @@ function buildHeaders(apiKey: string, teamId?: string | null): Record<string, st
 }
 
 export async function apiRequest(options: ApiRequestOptions): Promise<unknown> {
-  const url = buildUrl(options.path, options.query);
+  const url = buildApiUrl(options.path, options.query);
   const headers = buildHeaders(options.apiKey, options.teamId);
   const requestInit: RequestInit = {
     method: options.method,
+    redirect: "error",
+    signal: AbortSignal.timeout(60000),
     headers,
     body: undefined
   };

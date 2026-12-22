@@ -21,8 +21,16 @@ test("CLI compiles the checksum-locked partial Control API client", async () => 
   ), "utf8"));
   assert.equal(openapi["x-fasthook-contract-coverage"].status, "partial");
   assert.deepEqual(openapi["x-fasthook-contract-coverage"].surfaces,
-    ["project-api-keys", "filter-crud", "filter-test", "transformation-crud", "transformation-execution-history", "transformation-test", "transformation-capabilities", "workflow-crud", "workflow-run-history", "workflow-step-retry", "action-crud", "connection-crud", "connection-latest-input", "source-crud", "destination-crud", "provider-accounts", "provider-catalogs", "action-options", "resource-metrics", "request-reads", "event-attempt-reads", "request-event-mutations", "source-operations", "request-fixtures", "public-request-shares", "workflow-templates", "workflow-activity"]);
-  assert.equal(Object.keys(openapi.components.schemas).length, 267);
+    ["project-api-keys", "filter-reads", "filter-test", "workflow-formatter", "transformation-reads", "transformation-execution-history", "transformation-test", "transformation-capabilities", "workflow-crud", "workflow-testing", "workflow-run-history", "workflow-step-retry", "action-crud", "connection-reads", "connection-latest-input", "source-crud", "destination-reads", "provider-accounts", "provider-catalogs", "action-options", "resource-metrics", "request-reads", "event-attempt-reads", "request-mutations", "source-operations", "request-fixture-reads", "public-request-shares", "workflow-templates", "workflow-activity", "workflow-aggregate"]);
+  assert.equal(Object.keys(openapi.components.schemas).length, 314);
+  for (const kind of ["Action", "Source"]) {
+    const page = openapi.components.schemas[kind + "ProviderListResponse"];
+    assert.deepEqual(page.required, ["models", "next_cursor"]);
+    assert.equal(page.properties.models.items.$ref, "#/components/schemas/CatalogProviderSummary");
+    assert.equal(page.properties.models.maxItems, 100);
+    const base = "/v1/" + kind.toLowerCase() + "-providers/{provider}";
+    assert.ok(openapi.paths[base + "/operations/{operation}"].get);
+  }
 });
 
 test("CLI generated client preserves the owner-session authentication boundary", async () => {

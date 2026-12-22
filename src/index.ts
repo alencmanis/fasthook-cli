@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile } from "node:fs/promises";
+import { resolveCommand, requestPages } from "./commands.js";
 import { parseCliArgs, getBooleanFlag, getStringFlag } from "./args.js";
 import { DEFAULT_TUNNEL_URL, deleteConfig, getConfigPath, loadConfig, maskSecret, saveConfig } from "./config.js";
 import { normalizeLocalTarget } from "./http.js";
@@ -18,18 +18,35 @@ Usage:
   fasthook config [--team tm_xxx] [--destination des_xxx]
   fasthook tunnel [--destination des_xxx] [--to 8080]
 
-Resource commands:
-  fasthook sources <list|get|create|update|delete|enable|disable|upsert> ...
-  fasthook destinations <list|get|create|update|delete|enable|disable|upsert> ...
-  fasthook connections <list|get|create|update|delete|pause|unpause|enable|disable|latest-input> ...
-  fasthook transformations <list|get|create|update|delete|upsert|run|executions|execution> ...
-  fasthook requests <list|count|get|retry|events|ignored-events|bulk-operations> ...
-  fasthook events <list|count|get|retry|bulk-operations> ...
-  fasthook attempts <list|get> ...
-  fasthook metrics <requests|events> ...
-  fasthook project-secrets <get|update|rotate>
-  fasthook auth <me|logout>
-  fasthook api <method> <path> [--json '{...}' | --json-file file.json]
+Read with control:read:
+  fasthook workflows runs [--status failed|succeeded|queued|running] [--q text] [--source_id id]
+  fasthook action-providers list|operations|operation|settings [provider] [operation]
+  fasthook source-providers list|operations|operation|settings|manual [provider] [operation]
+  fasthook requests list|count|get|trace|events|ignored-events [id]
+  fasthook events list|count|get [id]
+  fasthook requests bulk-operations list
+  fasthook events bulk-operations list|get [id]
+  fasthook attempts list|get [id]
+  fasthook metrics requests|events|sources|connections|destinations|transformations
+  fasthook filters list|get [id]
+  fasthook formatter catalog
+  fasthook auth me
+
+Execute with control:execute and a matching route grant:
+  fasthook workflows retry <workflowId> <runId> --json-file retry.json
+  fasthook workflows test-trigger|test-action|test-loop-step|test-code|test-ai <workflowId>
+  fasthook requests retry <id> | bulk-operations create
+  fasthook sources run|channel-retry <id>
+  fasthook filters test | transformations validate|run | formatter test | aggregate test
+
+Raw API:
+  fasthook api <method> <relative-path> [--json '{...}' | --json-file file.json]
+
+Pagination:
+  --limit N --cursor TOKEN    One page by default. Use next_cursor for the next page.
+  --all                       Stream workflow and catalog pages as JSON Lines, one record per line.
+  --q TEXT --from now-24h --to ISO_DATE    Filters depend on the route.
+  --version                   Print the CLI version when used alone.
 
 Options:
   -d, --destination   CLI destination id, for example des_xxx
@@ -85,7 +102,7 @@ async function parseRequestBody(flags: Record<string, string | boolean>): Promis
 }
 
 function extractQueryFlags(flags: Record<string, string | boolean>): Record<string, string> {
-  const reserved = new Set(["api-key", "team", "json", "json-file", "help", "quiet", "verbose"]);
+  const reserved = new Set(["api-key", "team", "json", "json-file", "help", "quiet", "verbose", "all"]);
   const query: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(flags)) {
@@ -100,152 +117,21 @@ function extractQueryFlags(flags: Record<string, string | boolean>): Record<stri
   return query;
 }
 
-function formatPath(path: string, values: Record<string, string | undefined>): string {
-  return path.replace(/:(id|executionId)/g, (_, key) => {
-    const value = values[key];
-    if (!value) throw new Error(`Missing required value for :${key}`);
-    return value;
-  });
-}
-
-const RESOURCE_COMMANDS = {
-  sources: {
-    list: { method: "GET", path: "/sources" },
-    get: { method: "GET", path: "/sources/:id", requireId: true },
-    create: { method: "POST", path: "/sources" },
-    upsert: { method: "PUT", path: "/sources" },
-    update: { method: "PUT", path: "/sources/:id", requireId: true },
-    delete: { method: "DELETE", path: "/sources/:id", requireId: true },
-    disable: { method: "POST", path: "/sources/:id/disable", requireId: true },
-    enable: { method: "POST", path: "/sources/:id/enable", requireId: true }
-  },
-  destinations: {
-    list: { method: "GET", path: "/destinations" },
-    get: { method: "GET", path: "/destinations/:id", requireId: true },
-    create: { method: "POST", path: "/destinations" },
-    upsert: { method: "PUT", path: "/destinations" },
-    update: { method: "PATCH", path: "/destinations/:id", requireId: true },
-    delete: { method: "DELETE", path: "/destinations/:id", requireId: true },
-    disable: { method: "POST", path: "/destinations/:id/disable", requireId: true },
-    enable: { method: "POST", path: "/destinations/:id/enable", requireId: true }
-  },
-  connections: {
-    list: { method: "GET", path: "/connections" },
-    get: { method: "GET", path: "/connections/:id", requireId: true },
-    create: { method: "POST", path: "/connections" },
-    upsert: { method: "PUT", path: "/connections" },
-    update: { method: "PUT", path: "/connections/:id", requireId: true },
-    delete: { method: "DELETE", path: "/connections/:id", requireId: true },
-    pause: { method: "PUT", path: "/connections/:id/pause", requireId: true },
-    unpause: { method: "PUT", path: "/connections/:id/unpause", requireId: true },
-    disable: { method: "POST", path: "/connections/:id/disable", requireId: true },
-    enable: { method: "POST", path: "/connections/:id/enable", requireId: true },
-    "latest-input": { method: "GET", path: "/connections/:id/latest-input", requireId: true }
-  },
-  transformations: {
-    list: { method: "GET", path: "/transformations" },
-    get: { method: "GET", path: "/transformations/:id", requireId: true },
-    create: { method: "POST", path: "/transformations" },
-    upsert: { method: "PUT", path: "/transformations" },
-    update: { method: "PUT", path: "/transformations/:id", requireId: true },
-    delete: { method: "DELETE", path: "/transformations/:id", requireId: true },
-    run: { method: "PUT", path: "/transformations/run" },
-    executions: { method: "GET", path: "/transformations/:id/executions", requireId: true },
-    execution: { method: "GET", path: "/transformations/:id/executions/:executionId", requireId: true }
-  },
-  requests: {
-    list: { method: "GET", path: "/requests" },
-    count: { method: "GET", path: "/requests/count" },
-    get: { method: "GET", path: "/requests/:id", requireId: true },
-    retry: { method: "POST", path: "/requests/:id/retry", requireId: true },
-    events: { method: "GET", path: "/requests/:id/events", requireId: true },
-    "ignored-events": { method: "GET", path: "/requests/:id/ignored_events", requireId: true },
-    "bulk-operations-list": { method: "GET", path: "/requests/bulk_operations" },
-    "bulk-operations-create": { method: "POST", path: "/requests/bulk_operations" },
-    "bulk-operations-cancel": { method: "POST", path: "/requests/bulk_operations/:id/cancel", requireId: true }
-  },
-  events: {
-    list: { method: "GET", path: "/events" },
-    count: { method: "GET", path: "/events/count" },
-    get: { method: "GET", path: "/events/:id", requireId: true },
-    retry: { method: "POST", path: "/events/:id/retry", requireId: true },
-    "bulk-operations-list": { method: "GET", path: "/events/bulk_operations" },
-    "bulk-operations-create": { method: "POST", path: "/events/bulk_operations" },
-    "bulk-operations-cancel": { method: "POST", path: "/events/bulk_operations/:id/cancel", requireId: true }
-  },
-  attempts: {
-    list: { method: "GET", path: "/attempts" },
-    get: { method: "GET", path: "/attempts/:id", requireId: true }
-  },
-  metrics: {
-    requests: { method: "GET", path: "/metrics/requests" },
-    events: { method: "GET", path: "/metrics/events" }
-  },
-  "project-secrets": {
-    get: { method: "GET", path: "/project-secrets" },
-    update: { method: "PUT", path: "/project-secrets" },
-    rotate: { method: "POST", path: "/project-secrets/rotate" }
-  },
-  auth: {
-    me: { method: "GET", path: "/auth/me" },
-    logout: { method: "POST", path: "/auth/logout" }
-  }
-} as const;
-
-function resolveResourceCommand(resource: string, action: string, subAction: string | null) {
-  const resourceCommands = (RESOURCE_COMMANDS as Record<string, Record<string, unknown>>)[resource];
-  if (!resourceCommands) return null;
-
-  let actionKey = action;
-  if (action === "bulk-operations" && subAction) {
-    actionKey = `${action}-${subAction}`;
-  }
-
-  const command = resourceCommands[actionKey as string] as { method: string; path: string; requireId?: boolean } | undefined;
-  return command ?? null;
-}
-
 async function executeResourceCommand(
-  resource: string,
-  parsed: ReturnType<typeof parseCliArgs>,
-  config: FasthookConfig
+  resource: string, parsed: ReturnType<typeof parseCliArgs>, config: FasthookConfig
 ): Promise<void> {
-  const action = parsed.positionals[0]?.toLowerCase() ?? "list";
-  const subAction = parsed.positionals[1]?.toLowerCase() ?? null;
-  const actionKey = action || "list";
-  const command = resolveResourceCommand(resource, actionKey, subAction);
-  if (!command) {
-    throw new Error(`Unknown resource action: ${resource} ${action}${subAction ? ` ${subAction}` : ""}`);
-  }
-
+  const command = resolveCommand(resource, parsed.positionals);
   const apiKey = getStringFlag(parsed.flags, "api-key") ?? process.env.FASTHOOK_API_KEY?.trim() ?? config.apiKey ?? null;
-  const teamId = getStringFlag(parsed.flags, "team") ?? process.env.FASTHOOK_TEAM_ID?.trim() ?? config.teamId ?? null;
-  const body = await parseRequestBody(parsed.flags);
-  const query = extractQueryFlags(parsed.flags);
-
-  let id: string | undefined;
-  let executionId: string | undefined;
-
-  if (actionKey === "execution") {
-    id = parsed.positionals[1]?.trim();
-    executionId = parsed.positionals[2]?.trim();
-  } else if (action === "bulk-operations" && subAction === "cancel") {
-    id = parsed.positionals[2]?.trim();
-  } else if (command.requireId) {
-    id = parsed.positionals[1]?.trim();
+  const teamId = getStringFlag(parsed.flags, "team") ?? process.env.FASTHOOK_TEAM_ID?.trim() ?? config.teamId;
+  const all = getBooleanFlag(parsed.flags, "all");
+  const options = {
+    apiKey: requireValue(apiKey, "Project API key required. Use FASTHOOK_API_KEY or fasthook login."),
+    teamId, query: extractQueryFlags(parsed.flags), body: await parseRequestBody(parsed.flags)
+  };
+  for await (const record of requestPages(command, options, all)) {
+    const output = JSON.stringify(record, null, all ? undefined : 2) + "\n";
+    if (!process.stdout.write(output)) await new Promise(resolve => process.stdout.once("drain", resolve));
   }
-
-  const path = formatPath(command.path, { id, executionId });
-  const result = await apiRequest({
-    apiKey: requireValue(apiKey, "API key is required. Run fasthook login --api-key fhp_xxx or pass --api-key."),
-    teamId,
-    method: command.method,
-    path,
-    query,
-    body
-  });
-
-  console.log(JSON.stringify(result, null, 2));
 }
 
 async function executeApiFallback(parsed: ReturnType<typeof parseCliArgs>, config: FasthookConfig): Promise<void> {
@@ -260,6 +146,7 @@ async function executeApiFallback(parsed: ReturnType<typeof parseCliArgs>, confi
   const body = await parseRequestBody(parsed.flags);
   const query = extractQueryFlags(parsed.flags);
 
+  if (getBooleanFlag(parsed.flags, "all")) throw new Error("Use a named paginated command with --all.");
   const result = await apiRequest({
     apiKey: requireValue(apiKey, "API key is required. Run fasthook login --api-key fhp_xxx or pass --api-key."),
     teamId,
@@ -274,6 +161,7 @@ async function executeApiFallback(parsed: ReturnType<typeof parseCliArgs>, confi
 
 async function main(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
+  if (!parsed.command && getBooleanFlag(parsed.flags, "version")) { console.log("0.2.0"); return; }
   if (!parsed.command || getBooleanFlag(parsed.flags, "help")) {
     printHelp();
     return;

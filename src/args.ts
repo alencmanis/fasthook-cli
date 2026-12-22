@@ -27,10 +27,12 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
     }
 
     if (token.startsWith("--")) {
-      const [rawName, inlineValue] = token.slice(2).split("=", 2);
+      const [rawName, inlineValue] = token.slice(2).split(/=(.*)/s);
       const name = rawName.trim();
       if (!name) continue;
-      if (inlineValue !== undefined) {
+      if (name === "all" && inlineValue === undefined) {
+        flags[name] = true;
+      } else if (inlineValue !== undefined) {
         flags[name] = inlineValue;
       } else if (argv[index + 1] && !argv[index + 1].startsWith("-")) {
         flags[name] = argv[index + 1];

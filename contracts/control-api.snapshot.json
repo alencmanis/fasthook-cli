@@ -1,40 +1,43 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "alencmanis/fasthook",
-  "catalogVersion": "0.23.0",
+  "catalogVersion": "0.27.0",
   "coverage": {
     "status": "partial",
     "surfaces": [
       "project-api-keys",
-      "filter-crud",
+      "filter-reads",
       "filter-test",
-      "transformation-crud",
+      "workflow-formatter",
+      "transformation-reads",
       "transformation-execution-history",
       "transformation-test",
       "transformation-capabilities",
       "workflow-crud",
+      "workflow-testing",
       "workflow-run-history",
       "workflow-step-retry",
       "action-crud",
-      "connection-crud",
+      "connection-reads",
       "connection-latest-input",
       "source-crud",
-      "destination-crud",
+      "destination-reads",
       "provider-accounts",
       "provider-catalogs",
       "action-options",
       "resource-metrics",
       "request-reads",
       "event-attempt-reads",
-      "request-event-mutations",
+      "request-mutations",
       "source-operations",
-      "request-fixtures",
+      "request-fixture-reads",
       "public-request-shares",
       "workflow-templates",
-      "workflow-activity"
+      "workflow-activity",
+      "workflow-aggregate"
     ],
-    "operations": 141,
-    "schemas": 267
+    "operations": 130,
+    "schemas": 314
   },
   "consumer": "cli",
   "integration": "compiled-typed-client-no-owner-command",
@@ -42,17 +45,17 @@
     {
       "source": "generated/control-api.openapi.json",
       "target": "contracts/control-api.openapi.json",
-      "sha256": "fb02ff91be42cc2604cddd9012a19e5c6c0904df5a705abf5bd8bc5d0cac7fc2"
+      "sha256": "448ae0b5e4d6d51de5096594d2aaea0e73447560605a5eed3995294b0b1dd054"
     },
     {
       "source": "generated/control-api.schemas.json",
       "target": "contracts/control-api.schemas.json",
-      "sha256": "79df9c1cf1106018bb1d961c9ed77f8129bd4675ac9e091b7eb0a0b93cb8be3b"
+      "sha256": "fefd8cdbae6f52f5e279333b37c13e2485af43a21d5710b10a33ae026396737f"
     },
     {
       "source": "src/generated/control-api-client.ts",
       "target": "src/generated/control-api-client.ts",
-      "sha256": "2b0c4217436ff95f74fb6ce340b9d508d07afcae9b252b9326e88829bbad036b"
+      "sha256": "b222ef6f519de69c7591474efa46c5ad6baf922929764bb94f4f8d33e275f275"
     }
   ]
 }
